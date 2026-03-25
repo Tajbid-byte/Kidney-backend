@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CKDNet — Chronic Kidney Disease Prediction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── THEME ──────────────────────────────────────────────────────────────────── */
+:root { --tr: background .35s, color .35s, border-color .35s, box-shadow .35s; }
+
+[data-theme="dark"] {
+  --bg:       #050810;
+  --bg2:      #090c14;
+  --bg3:      #0d1120;
+  --bg4:      #111626;
+  --bg5:      #16202e;
+  --border:   #1a2540;
+  --border2:  #223050;
+  --dim:      #2e4060;
+  --muted:    #4a6280;
+  --sub:      #7090b0;
+  --text:     #a8c0d8;
+  --head:     #ddeeff;
+  --white:    #f0f8ff;
+  --cyan:     #00d8c8;
+  --cyan2:    #00f5e8;
+  --indigo:   #6366f1;
+  --rose:     #f43f5e;
+  --amber:    #f59e0b;
+  --green:    #10b981;
+  --red:      #ef4444;
+  --shadow:   0 32px 80px rgba(0,0,0,.7);
+  --glow-c:   0 0 60px rgba(0,216,200,.1);
+  --card:     rgba(9,12,20,.9);
+}
+[data-theme="light"] {
+  --bg:       #eef2f8;
+  --bg2:      #e4ecf6;
+  --bg3:      #ffffff;
+  --bg4:      #f5f8ff;
+  --bg5:      #edf2fb;
+  --border:   #ccd8ee;
+  --border2:  #b8cce4;
+  --dim:      #8aaac8;
+  --muted:    #5a7898;
+  --sub:      #3a5878;
+  --text:     #2a4060;
+  --head:     #0a1a30;
+  --white:    #080e1c;
+  --cyan:     #0099a0;
+  --cyan2:    #007880;
+  --indigo:   #4f46e5;
+  --rose:     #dc2626;
+  --amber:    #d97706;
+  --green:    #059669;
+  --red:      #dc2626;
+  --shadow:   0 8px 40px rgba(0,60,140,.12);
+  --glow-c:   0 0 40px rgba(0,153,160,.06);
+  --card:     rgba(255,255,255,.92);
+}
+
+/* ── RESET ─────────────────────────────────────────────────────────────────── */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);color:var(--text);
+  transition:var(--tr);overflow-x:hidden;min-height:100vh;
+  font-size:15px;line-height:1.6;
+}
+
+/* ── BG TEXTURE ─────────────────────────────────────────────────────────────── */
+[data-theme="dark"] body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 0%,rgba(0,216,200,.06),transparent),
+    radial-gradient(ellipse 40% 50% at 0% 90%,rgba(99,102,241,.05),transparent),
+    radial-gradient(ellipse 50% 30% at 50% 50%,rgba(244,63,94,.02),transparent);
+}
+[data-theme="light"] body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 0%,rgba(0,153,160,.05),transparent),
+    radial-gradient(ellipse 40% 50% at 0% 90%,rgba(79,70,229,.04),transparent);
+}
+
+/* ── NAV ─────────────────────────────────────────────────────────────────── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:900;height:64px;
+  padding:0 40px;display:flex;align-items:center;justify-content:space-between;
+  background:rgba(5,8,16,.85);backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid var(--border);transition:var(--tr);
+}
+[data-theme="light"] nav{background:rgba(238,242,248,.9);}
+.n-logo{display:flex;align-items:center;gap:12px;text-decoration:none}
+.n-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:linear-gradient(135deg,var(--cyan),var(--indigo));
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.1rem;box-shadow:0 0 20px rgba(0,216,200,.25);
+}
+.n-title{font-family:'DM Serif Display',serif;font-size:1.25rem;color:var(--head);letter-spacing:.02em}
+.n-sub{font-size:.72rem;color:var(--muted);font-weight:400;letter-spacing:.04em;text-transform:uppercase;margin-top:-2px}
+.n-right{display:flex;align-items:center;gap:16px}
+.n-chip{
+  font-size:.7rem;font-weight:600;padding:4px 10px;border-radius:20px;
+  border:1px solid var(--border2);color:var(--muted);letter-spacing:.04em;text-transform:uppercase;
+}
+.n-chip.live{border-color:var(--cyan);color:var(--cyan);animation:pulse-chip 2s infinite}
+@keyframes pulse-chip{0%,100%{box-shadow:0 0 0 rgba(0,216,200,.3)}50%{box-shadow:0 0 10px rgba(0,216,200,.3)}}
+.btn-theme{
+  width:36px;height:36px;border-radius:50%;background:var(--bg4);border:1px solid var(--border);
+  color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:var(--tr);font-size:.95rem;
+}
+.btn-theme:hover{background:var(--bg5);color:var(--head)}
+
+/* ── HERO ─────────────────────────────────────────────────────────────────── */
+.hero{
+  position:relative;z-index:1;padding:130px 40px 60px;
+  max-width:1180px;margin:0 auto;
+}
+.hero-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--cyan);border:1px solid rgba(0,216,200,.3);
+  padding:5px 14px;border-radius:20px;margin-bottom:28px;
+  background:rgba(0,216,200,.04);
+}
+.hero h1{
+  font-family:'DM Serif Display',serif;
+  font-size:clamp(2rem,4.5vw,3.6rem);
+  color:var(--head);line-height:1.12;margin-bottom:20px;
+  max-width:760px;
+}
+.hero h1 em{font-style:italic;color:var(--cyan)}
+.hero-desc{
+  font-size:1.05rem;color:var(--sub);max-width:620px;
+  line-height:1.75;margin-bottom:40px;font-weight:300;
+}
+.hero-stats{
+  display:flex;flex-wrap:wrap;gap:20px;
+}
+.stat-pill{
+  display:flex;align-items:center;gap:10px;
+  background:var(--card);border:1px solid var(--border);
+  padding:10px 18px;border-radius:12px;backdrop-filter:blur(12px);
+}
+.stat-val{font-family:'DM Mono',monospace;font-size:1.1rem;font-weight:500;color:var(--head)}
+.stat-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat-dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);flex-shrink:0}
+.stat-dot.g{background:var(--green)}
+.stat-dot.i{background:var(--indigo)}
+
+/* ── API CONFIG ─────────────────────────────────────────────────────────────── */
+.api-bar{
+  position:relative;z-index:1;max-width:1180px;margin:0 auto 36px;
+  padding:0 40px;
+}
+.api-inner{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:18px 22px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  backdrop-filter:blur(12px);
+}
+.api-label{font-size:.72rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.api-input{
+  flex:1;min-width:280px;font-family:'DM Mono',monospace;font-size:.82rem;
+  background:var(--bg4);border:1px solid var(--border);color:var(--text);
+  padding:8px 14px;border-radius:8px;outline:none;transition:var(--tr);
+}
+.api-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,216,200,.1)}
+.btn-sm{
+  font-size:.78rem;font-weight:600;padding:8px 18px;border-radius:8px;
+  border:none;cursor:pointer;transition:all .2s;letter-spacing:.04em;white-space:nowrap;
+}
+.btn-test{background:var(--bg5);border:1px solid var(--border2);color:var(--sub)}
+.btn-test:hover{background:var(--dim);color:var(--head)}
+.api-msg{
+  font-size:.78rem;font-family:'DM Mono',monospace;
+  padding:7px 14px;border-radius:8px;display:none;width:100%;
+}
+.api-msg.ok{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:var(--green)}
+.api-msg.fail{background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.3);color:var(--rose)}
+
+/* ── MAIN LAYOUT ─────────────────────────────────────────────────────────────── */
+.main{
+  position:relative;z-index:1;
+  max-width:1180px;margin:0 auto;padding:0 40px 80px;
+  display:grid;grid-template-columns:1fr 400px;gap:28px;
+  align-items:start;
+}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+
+/* ── FORM CARD ──────────────────────────────────────────────────────────────── */
+.card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:18px;padding:28px;backdrop-filter:blur(16px);
+  transition:var(--tr);
+}
+.card-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border);
+}
+.card-title{font-family:'DM Serif Display',serif;font-size:1.25rem;color:var(--head)}
+.card-sub{font-size:.78rem;color:var(--muted);margin-top:3px}
+
+/* ── TAB NAV ────────────────────────────────────────────────────────────────── */
+.tabs{display:flex;gap:6px;margin-bottom:24px;flex-wrap:wrap}
+.tab{
+  font-size:.76rem;font-weight:600;padding:7px 16px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--border);background:transparent;color:var(--muted);
+  transition:all .2s;letter-spacing:.04em;text-transform:uppercase;
+}
+.tab.act{background:var(--bg5);border-color:var(--cyan);color:var(--cyan)}
+.tab-pane{display:none}
+.tab-pane.act{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.tab-pane.act{grid-template-columns:1fr}}
+
+/* ── FORM FIELD ─────────────────────────────────────────────────────────────── */
+.field{display:flex;flex-direction:column;gap:5px}
+.field-label{
+  font-size:.72rem;font-weight:600;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px;
+}
+.field-label .unit{font-weight:400;text-transform:none;opacity:.7;letter-spacing:0}
+.field-input,.field-select{
+  background:var(--bg4);border:1px solid var(--border);color:var(--text);
+  padding:10px 14px;border-radius:10px;font-size:.88rem;
+  font-family:'DM Sans',sans-serif;outline:none;transition:var(--tr);
+  appearance:none;-webkit-appearance:none;
+}
+.field-input:focus,.field-select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,216,200,.1);background:var(--bg5)}
+.field-note{font-size:.68rem;color:var(--dim);margin-top:1px}
+
+.full{grid-column:1/-1}
+
+/* ── SUBMIT ─────────────────────────────────────────────────────────────────── */
+.btn-predict{
+  width:100%;padding:16px;border-radius:12px;border:none;
+  background:linear-gradient(135deg,var(--cyan),var(--indigo));
+  color:#fff;font-size:1rem;font-weight:700;letter-spacing:.04em;
+  cursor:pointer;transition:all .3s;margin-top:22px;
+  box-shadow:0 8px 30px rgba(0,216,200,.2);
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.btn-predict:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,216,200,.3)}
+.btn-predict:active{transform:translateY(0)}
+.btn-predict:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+.btn-reset{
+  width:100%;padding:11px;border-radius:10px;
+  border:1px solid var(--border2);background:transparent;
+  color:var(--muted);font-size:.82rem;font-weight:600;
+  cursor:pointer;transition:all .2s;margin-top:10px;letter-spacing:.04em;
+}
+.btn-reset:hover{background:var(--bg5);color:var(--text)}
+
+/* ── RIGHT SIDEBAR ───────────────────────────────────────────────────────────── */
+.sidebar{display:flex;flex-direction:column;gap:20px}
+
+/* ── RESULT ─────────────────────────────────────────────────────────────────── */
+#result-section{display:none}
+.result-badge{
+  padding:22px;border-radius:14px;
+  border:2px solid var(--r-color,var(--border));
+  background:var(--card);margin-bottom:20px;
+  position:relative;overflow:hidden;
+}
+.result-badge::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%,var(--r-glow,rgba(0,0,0,0)),transparent);
+  pointer-events:none;
+}
+.result-label{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.result-name{font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--head);margin-bottom:6px}
+.result-confidence{font-family:'DM Mono',monospace;font-size:.85rem;color:var(--sub);margin-bottom:14px}
+.result-bar-wrap{height:6px;background:var(--bg5);border-radius:3px;overflow:hidden;margin-bottom:12px}
+.result-bar{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.16,1,.3,1)}
+.result-probs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.rprob{
+  flex:1;min-width:100px;padding:10px 14px;border-radius:10px;
+  background:var(--bg5);border:1px solid var(--border);
+  display:flex;flex-direction:column;gap:3px;
+}
+.rprob-label{font-size:.66rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.rprob-val{font-family:'DM Mono',monospace;font-size:1.05rem;font-weight:500;color:var(--head)}
+
+/* ── MODEL PANEL ────────────────────────────────────────────────────────────── */
+.model-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.model-row{
+  display:grid;grid-template-columns:140px 1fr 68px;
+  align-items:center;gap:10px;
+  padding:10px 14px;border-radius:10px;
+  background:var(--bg4);border:1px solid var(--border);
+  transition:border-color .2s;
+}
+.model-row:hover{border-color:var(--border2)}
+.model-name{font-size:.75rem;font-weight:600;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.model-bar-bg{height:4px;background:var(--bg5);border-radius:2px;overflow:hidden}
+.model-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--cyan),var(--indigo));transition:width 1s}
+.model-pct{font-family:'DM Mono',monospace;font-size:.75rem;color:var(--muted);text-align:right}
+.bma-wt{font-size:.65rem;color:var(--dim);margin-top:1px}
+
+/* ── SHAP PANEL ─────────────────────────────────────────────────────────────── */
+.shap-item{
+  display:grid;grid-template-columns:1fr auto;align-items:center;
+  gap:8px;padding:9px 0;border-bottom:1px solid var(--border);
+}
+.shap-item:last-child{border-bottom:none}
+.shap-name{font-size:.8rem;color:var(--text);font-weight:500}
+.shap-val-text{font-family:'DM Mono',monospace;font-size:.73rem;color:var(--muted)}
+.shap-bar-outer{height:5px;background:var(--bg5);border-radius:3px;overflow:hidden;margin-top:4px}
+.shap-bar-inner{height:100%;border-radius:3px;transition:width .8s}
+.shap-ckd{background:linear-gradient(90deg,#ef4444,#f87171)}
+.shap-notckd{background:linear-gradient(90deg,#10b981,#34d399)}
+.shap-ref{font-size:.65rem;color:var(--dim);margin-top:2px}
+
+/* ── URGENCY BADGE ──────────────────────────────────────────────────────────── */
+.urgency{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:.7rem;font-weight:700;padding:4px 10px;
+  border-radius:20px;letter-spacing:.06em;text-transform:uppercase;
+}
+.urgency.urgent{background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.3)}
+.urgency.routine{background:rgba(16,185,129,.12);color:#10b981;border:1px solid rgba(16,185,129,.3)}
+
+/* ── RECOMMENDATION ─────────────────────────────────────────────────────────── */
+.rec-box{
+  padding:16px;border-radius:12px;
+  border-left:3px solid var(--r-color,var(--cyan));
+  background:var(--bg4);margin-top:14px;
+  font-size:.82rem;line-height:1.65;color:var(--text);
+}
+
+/* ── METRICS MINI TABLE ─────────────────────────────────────────────────────── */
+.metrics-table{width:100%;border-collapse:collapse;margin-top:4px}
+.metrics-table td{padding:7px 0;font-size:.79rem;border-bottom:1px solid var(--border)}
+.metrics-table tr:last-child td{border-bottom:none}
+.metrics-table td:first-child{color:var(--muted);font-weight:500}
+.metrics-table td:last-child{font-family:'DM Mono',monospace;color:var(--head);text-align:right}
+
+/* ── EMPTY STATE ────────────────────────────────────────────────────────────── */
+.empty-state{
+  padding:40px 20px;text-align:center;
+  border:2px dashed var(--border);border-radius:14px;
+}
+.empty-icon{font-size:2.5rem;margin-bottom:12px;opacity:.4}
+.empty-text{font-size:.85rem;color:var(--muted)}
+
+/* ── SECTION LABEL ──────────────────────────────────────────────────────────── */
+.sect-label{
+  font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;
+}
+.sect-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── LOADER ─────────────────────────────────────────────────────────────────── */
+.loader{
+  display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:14px;padding:40px;
+}
+.loader.act{display:flex}
+.spinner{
+  width:40px;height:40px;border-radius:50%;
+  border:3px solid var(--border);border-top-color:var(--cyan);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-text{font-size:.82rem;color:var(--muted);font-weight:500}
+
+/* ── XAI SECTION ────────────────────────────────────────────────────────────── */
+.xai-row{
+  display:flex;align-items:center;gap:8px;padding:7px 0;
+  border-bottom:1px solid var(--border);
+}
+.xai-row:last-child{border-bottom:none}
+.xai-chip{
+  font-size:.65rem;padding:2px 8px;border-radius:10px;
+  background:rgba(0,216,200,.1);color:var(--cyan);border:1px solid rgba(0,216,200,.2);
+  font-weight:600;white-space:nowrap;
+}
+
+/* ── FOOTER ─────────────────────────────────────────────────────────────────── */
+footer{
+  position:relative;z-index:1;text-align:center;
+  padding:32px 40px;border-top:1px solid var(--border);
+  font-size:.74rem;color:var(--dim);
+}
+footer a{color:var(--muted);text-decoration:none}
+footer a:hover{color:var(--cyan)}
+
+/* ── ANIMATION ───────────────────────────────────────────────────────────────── */
+.fade-in{animation:fadeIn .5s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── RESPONSIVE ─────────────────────────────────────────────────────────────── */
+@media(max-width:700px){
+  nav{padding:0 20px}
+  .hero{padding:100px 20px 40px}
+  .api-bar,.main{padding-left:20px;padding-right:20px}
+  .tab-pane.act{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="n-logo" href="#">
+    <div class="n-icon">🫁</div>
+    <div>
+      <div class="n-title">CKDNet</div>
+      <div class="n-sub">Kidney Disease Prediction</div>
+    </div>
+  </a>
+  <div class="n-right">
+    <span class="n-chip live" id="api-status-dot">● LIVE</span>
+    <span class="n-chip">BMA Ensemble</span>
+    <span class="n-chip">6 Models</span>
+    <button class="btn-theme" onclick="toggleTheme()" title="Toggle theme">☀️</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-tag">
+    <span>●</span>
+    Research Prototype · UCI CKD Dataset
+  </div>
+  <h1>Early Prediction of<br><em>Chronic Kidney Disease</em></h1>
+  <p class="hero-desc">
+    Bayesian Model Averaging ensemble of 6 clinically-validated ML classifiers — SVC, Random Forest, AdaBoost, MLP, Gradient Boosting, and CatBoost — with SHAP / LIME explainability for trustworthy decision support.
+  </p>
+  <div class="hero-stats">
+    <div class="stat-pill">
+      <div class="stat-dot"></div>
+      <div><div class="stat-val">99.17%</div><div class="stat-label">Best CV F1</div></div>
+    </div>
+    <div class="stat-pill">
+      <div class="stat-dot g"></div>
+      <div><div class="stat-val">0.999</div><div class="stat-label">Test AUC</div></div>
+    </div>
+    <div class="stat-pill">
+      <div class="stat-dot i"></div>
+      <div><div class="stat-val">10-Fold</div><div class="stat-label">Stratified CV</div></div>
+    </div>
+    <div class="stat-pill">
+      <div class="stat-dot"></div>
+      <div><div class="stat-val">N=400</div><div class="stat-label">UCI Dataset</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- API BAR -->
+<div class="api-bar">
+  <div class="api-inner">
+    <span class="api-label">Backend URL</span>
+    <input class="api-input" id="api-url" type="text"
+      placeholder="https://your-ckdnet-backend.onrender.com"
+      value="">
+    <button class="btn-sm btn-test" onclick="testAPI()">Test Connection</button>
+    <span class="api-msg" id="api-msg"></span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- FORM COLUMN -->
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Patient Clinical Data</div>
+          <div class="card-sub">Enter laboratory values and clinical findings</div>
+        </div>
+        <span class="n-chip" style="font-size:.68rem">24 Features</span>
+      </div>
+
+      <div class="tabs">
+        <button class="tab act" onclick="showTab(this,'tab-urinalysis')">Urinalysis</button>
+        <button class="tab"     onclick="showTab(this,'tab-hematology')">Hematology</button>
+        <button class="tab"     onclick="showTab(this,'tab-chemistry')">Chemistry</button>
+        <button class="tab"     onclick="showTab(this,'tab-clinical')">Clinical</button>
+      </div>
+
+      <form id="ckd-form" onsubmit="return false">
+
+        <!-- URINALYSIS -->
+        <div class="tab-pane act" id="tab-urinalysis">
+          <div class="field">
+            <label class="field-label">Age <span class="unit">years</span></label>
+            <input class="field-input" id="age" type="number" min="2" max="100" step="1" value="52" placeholder="2–90">
+            <div class="field-note">Patient age</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Blood Pressure <span class="unit">mm/Hg</span></label>
+            <input class="field-input" id="bp" type="number" min="50" max="180" step="1" value="80" placeholder="50–180">
+            <div class="field-note">Diastolic BP</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Specific Gravity</label>
+            <input class="field-input" id="sg" type="number" min="1.005" max="1.025" step="0.001" value="1.020" placeholder="1.005–1.025">
+            <div class="field-note">Key CKD marker</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Albumin <span class="unit">0–5</span></label>
+            <input class="field-input" id="al" type="number" min="0" max="5" step="1" value="0" placeholder="0–5">
+            <div class="field-note">Proteinuria grade</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Sugar <span class="unit">0–5</span></label>
+            <input class="field-input" id="su" type="number" min="0" max="5" step="1" value="0" placeholder="0–5">
+            <div class="field-note">Glycosuria grade</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Red Blood Cells</label>
+            <select class="field-select" id="rbc">
+              <option value="normal">Normal</option>
+              <option value="abnormal">Abnormal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Pus Cell</label>
+            <select class="field-select" id="pc">
+              <option value="normal">Normal</option>
+              <option value="abnormal">Abnormal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Pus Cell Clumps</label>
+            <select class="field-select" id="pcc">
+              <option value="notpresent">Not Present</option>
+              <option value="present">Present</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Bacteria</label>
+            <select class="field-select" id="ba">
+              <option value="notpresent">Not Present</option>
+              <option value="present">Present</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- HEMATOLOGY -->
+        <div class="tab-pane" id="tab-hematology">
+          <div class="field">
+            <label class="field-label">Hemoglobin <span class="unit">gms</span></label>
+            <input class="field-input" id="hemo" type="number" min="3" max="18" step="0.1" value="15.4" placeholder="3.1–17.8">
+            <div class="field-note">Key anemia marker</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Packed Cell Volume <span class="unit">%</span></label>
+            <input class="field-input" id="pcv" type="number" min="9" max="60" step="1" value="44" placeholder="9–54">
+            <div class="field-note">Hematocrit</div>
+          </div>
+          <div class="field">
+            <label class="field-label">WBC Count <span class="unit">cells/cumm</span></label>
+            <input class="field-input" id="wc" type="number" min="3800" max="30000" step="100" value="7800" placeholder="3800–26400">
+            <div class="field-note">White blood cells</div>
+          </div>
+          <div class="field">
+            <label class="field-label">RBC Count <span class="unit">millions/cmm</span></label>
+            <input class="field-input" id="rc" type="number" min="2" max="8" step="0.1" value="5.2" placeholder="2.1–8.0">
+            <div class="field-note">Red blood cells</div>
+          </div>
+        </div>
+
+        <!-- CHEMISTRY -->
+        <div class="tab-pane" id="tab-chemistry">
+          <div class="field">
+            <label class="field-label">Blood Glucose Random <span class="unit">mgs/dL</span></label>
+            <input class="field-input" id="bgr" type="number" min="70" max="600" step="1" value="121" placeholder="70–500">
+          </div>
+          <div class="field">
+            <label class="field-label">Blood Urea <span class="unit">mgs/dL</span></label>
+            <input class="field-input" id="bu" type="number" min="1" max="400" step="0.5" value="36" placeholder="1.5–400">
+            <div class="field-note">Elevated in CKD</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Serum Creatinine <span class="unit">mgs/dL</span></label>
+            <input class="field-input" id="sc" type="number" min="0.4" max="80" step="0.1" value="1.2" placeholder="0.4–76">
+            <div class="field-note">Key GFR marker</div>
+          </div>
+          <div class="field">
+            <label class="field-label">Sodium <span class="unit">mEq/L</span></label>
+            <input class="field-input" id="sod" type="number" min="100" max="170" step="0.5" value="137.5" placeholder="104–163">
+          </div>
+          <div class="field">
+            <label class="field-label">Potassium <span class="unit">mEq/L</span></label>
+            <input class="field-input" id="pot" type="number" min="2.5" max="50" step="0.1" value="4.6" placeholder="2.5–47">
+          </div>
+        </div>
+
+        <!-- CLINICAL -->
+        <div class="tab-pane" id="tab-clinical">
+          <div class="field">
+            <label class="field-label">Hypertension</label>
+            <select class="field-select" id="htn">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Diabetes Mellitus</label>
+            <select class="field-select" id="dm">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Coronary Artery Disease</label>
+            <select class="field-select" id="cad">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Appetite</label>
+            <select class="field-select" id="appet">
+              <option value="good">Good</option>
+              <option value="poor">Poor</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Pedal Edema</label>
+            <select class="field-select" id="pe">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">Anemia</label>
+            <select class="field-select" id="ane">
+              <option value="no">No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-predict" onclick="runPredict()" id="btn-predict">
+          <span id="btn-text">🔬 Run CKDNet Ensemble</span>
+        </button>
+        <button class="btn-reset" onclick="resetForm()">↺ Reset to Defaults</button>
+      </form>
+    </div>
+
+    <!-- PAPER METRICS CARD -->
+    <div class="card" style="margin-top:20px">
+      <div class="card-header">
+        <div>
+          <div class="card-title" style="font-size:1rem">Model Performance Summary</div>
+          <div class="card-sub">10-fold Stratified Cross-Validation · UCI CKD Dataset</div>
+        </div>
+      </div>
+      <div class="sect-label">CV Results by Model</div>
+      <div class="model-grid" id="static-model-grid">
+        <!-- populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- RESULT -->
+    <div id="result-section" class="fade-in">
+      <div class="card">
+        <div class="result-badge" id="result-badge">
+          <div class="result-label">Prediction Result</div>
+          <div class="result-name" id="res-name">—</div>
+          <div class="result-confidence" id="res-conf">—</div>
+          <div class="result-bar-wrap"><div class="result-bar" id="res-bar" style="width:0%"></div></div>
+          <div class="result-probs" id="res-probs"></div>
+        </div>
+
+        <div class="sect-label">Clinical Recommendation</div>
+        <div class="rec-box" id="res-rec"></div>
+
+        <div class="rec-box" id="res-followup" style="margin-top:10px;border-left-color:var(--indigo);font-size:.78rem"></div>
+      </div>
+    </div>
+
+    <!-- LOADER -->
+    <div class="loader card" id="loader">
+      <div class="spinner"></div>
+      <div class="loader-text">Running BMA Ensemble…</div>
+      <div class="loader-text" style="font-size:.72rem;opacity:.6">Applying 6 models · Computing SHAP contributions</div>
+    </div>
+
+    <!-- EMPTY STATE -->
+    <div class="card" id="empty-card">
+      <div class="empty-state">
+        <div class="empty-icon">🫁</div>
+        <div class="empty-text">Enter clinical data and click<br><strong>Run CKDNet Ensemble</strong> to get prediction</div>
+      </div>
+    </div>
+
+    <!-- BMA MODELS -->
+    <div class="card" id="model-card" style="display:none">
+      <div class="card-header" style="margin-bottom:16px">
+        <div>
+          <div class="card-title" style="font-size:1rem">BMA Model Votes</div>
+          <div class="card-sub">Posterior-weighted ensemble scores</div>
+        </div>
+      </div>
+      <div class="model-grid" id="model-grid"></div>
+    </div>
+
+    <!-- SHAP CONTRIBUTIONS -->
+    <div class="card" id="shap-card" style="display:none">
+      <div class="card-header" style="margin-bottom:16px">
+        <div>
+          <div class="card-title" style="font-size:1rem">Feature Contributions</div>
+          <div class="card-sub">SHAP-style signed importance (this case)</div>
+        </div>
+      </div>
+      <div id="shap-list"></div>
+    </div>
+
+    <!-- XAI SUMMARY -->
+    <div class="card" id="xai-card" style="display:none">
+      <div class="card-header" style="margin-bottom:16px">
+        <div>
+          <div class="card-title" style="font-size:1rem">XAI Insights</div>
+          <div class="card-sub">Global SHAP · LIME · Permutation</div>
+        </div>
+      </div>
+      <div class="sect-label">Global SHAP Top Drivers</div>
+      <div id="xai-list"></div>
+      <div class="sect-label" style="margin-top:14px">Paper Performance</div>
+      <table class="metrics-table" id="metrics-table"></table>
+    </div>
+
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <strong style="color:var(--sub)">CKDNet</strong> ·
+  <a href="#" target="_blank">Machine Learning Approaches for Early Prediction of Chronic Kidney Disease</a> ·
+  Research prototype — not for clinical use ·
+  <span style="color:var(--dim)">Backend on Render · Frontend on Vercel</span>
+</footer>
+
+<script>
+// ── THEME ─────────────────────────────────────────────────────────────────
+function toggleTheme(){
+  const h=document.documentElement;
+  const t=h.getAttribute('data-theme')==='dark'?'light':'dark';
+  h.setAttribute('data-theme',t);
+  document.querySelector('.btn-theme').textContent=t==='dark'?'☀️':'🌙';
+}
+
+// ── TAB ──────────────────────────────────────────────────────────────────
+function showTab(btn,id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('act'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('act'));
+  btn.classList.add('act');
+  document.getElementById(id).classList.add('act');
+}
+
+// ── STATIC MODEL GRID ────────────────────────────────────────────────────
+const MODELS_STATIC=[
+  {name:"SVC",             f1:0.9917,std:0.0167,auc:0.9996,wt:0.2200},
+  {name:"Random Forest",   f1:0.9909,std:0.0273,auc:0.9946,wt:0.1900},
+  {name:"AdaBoost",        f1:0.9877,std:0.0189,auc:1.0000,wt:0.1750},
+  {name:"Compact MLP",     f1:0.9869,std:0.0285,auc:1.0000,wt:0.1680},
+  {name:"Gradient Boosting",f1:0.9830,std:0.0396,auc:0.9912,wt:0.1370},
+  {name:"CatBoost",        f1:0.9830,std:0.0396,auc:0.9975,wt:0.1100},
+];
+(function buildStaticGrid(){
+  const g=document.getElementById('static-model-grid');
+  MODELS_STATIC.forEach(m=>{
+    const pct=Math.round(m.f1*100);
+    g.innerHTML+=`
+      <div class="model-row">
+        <div>
+          <div class="model-name">${m.name}</div>
+          <div class="bma-wt">BMA wt: ${(m.wt*100).toFixed(1)}%</div>
+        </div>
+        <div>
+          <div class="model-bar-bg"><div class="model-bar-fill" style="width:${pct}%"></div></div>
+          <div style="font-size:.64rem;color:var(--dim);margin-top:3px">AUC ${m.auc.toFixed(4)}</div>
+        </div>
+        <div class="model-pct">${(m.f1*100).toFixed(2)}%</div>
+      </div>`;
+  });
+})();
+
+// ── API ──────────────────────────────────────────────────────────────────
+function apiBase(){
+  return (document.getElementById('api-url').value||'https://ckdnet-backend.onrender.com').replace(/\/$/,'');
+}
+
+async function testAPI(){
+  const msg=document.getElementById('api-msg');
+  msg.style.display='none';
+  try{
+    const r=await fetch(apiBase()+'/health',{signal:AbortSignal.timeout(6000)});
+    const d=await r.json();
+    msg.className='api-msg ok';msg.style.display='block';
+    msg.textContent=`✓ Connected — status: ${d.status} | mode: ${d.mode} | models: ${d.models}`;
+    document.getElementById('api-status-dot').textContent='● LIVE';
+  }catch(e){
+    msg.className='api-msg fail';msg.style.display='block';
+    msg.textContent=`✗ Cannot reach ${apiBase()}. Start your backend or update the URL.`;
+    document.getElementById('api-status-dot').style.color='var(--rose)';
+  }
+}
+
+// ── FORM COLLECT ─────────────────────────────────────────────────────────
+function collectForm(){
+  const g=id=>document.getElementById(id);
+  const n=id=>parseFloat(g(id).value)||null;
+  const s=id=>g(id).value;
+  return{
+    age:n('age'),bp:n('bp'),sg:n('sg'),al:n('al'),su:n('su'),
+    rbc:s('rbc'),pc:s('pc'),pcc:s('pcc'),ba:s('ba'),
+    bgr:n('bgr'),bu:n('bu'),sc:n('sc'),sod:n('sod'),pot:n('pot'),
+    hemo:n('hemo'),pcv:n('pcv'),wc:n('wc'),rc:n('rc'),
+    htn:s('htn'),dm:s('dm'),cad:s('cad'),appet:s('appet'),pe:s('pe'),ane:s('ane'),
+  };
+}
+
+function resetForm(){
+  const defaults={age:52,bp:80,sg:1.020,al:0,su:0,bgr:121,bu:36,sc:1.2,sod:137.5,pot:4.6,hemo:15.4,pcv:44,wc:7800,rc:5.2};
+  Object.entries(defaults).forEach(([k,v])=>{const el=document.getElementById(k);if(el)el.value=v;});
+  ['rbc','pc'].forEach(id=>{document.getElementById(id).value='normal';});
+  ['pcc','ba'].forEach(id=>{document.getElementById(id).value='notpresent';});
+  ['htn','dm','cad','pe','ane'].forEach(id=>{document.getElementById(id).value='no';});
+  document.getElementById('appet').value='good';
+  hideResults();
+}
+
+// ── PREDICT ──────────────────────────────────────────────────────────────
+async function runPredict(){
+  const btn=document.getElementById('btn-predict');
+  const loader=document.getElementById('loader');
+  const emptyCard=document.getElementById('empty-card');
+
+  btn.disabled=true;
+  document.getElementById('btn-text').textContent='Running…';
+  loader.classList.add('act');
+  emptyCard.style.display='none';
+  hideResults();
+
+  try{
+    const payload=collectForm();
+    const res=await fetch(apiBase()+'/predict',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload),
+      signal:AbortSignal.timeout(15000),
+    });
+    if(!res.ok)throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    renderResult(data);
+  }catch(e){
+    const msg=document.getElementById('api-msg');
+    msg.className='api-msg fail';msg.style.display='block';
+    msg.textContent=`✗ Error: ${e.message}. Check backend URL.`;
+    emptyCard.style.display='block';
+  }finally{
+    btn.disabled=false;
+    document.getElementById('btn-text').textContent='🔬 Run CKDNet Ensemble';
+    loader.classList.remove('act');
+  }
+}
+
+function hideResults(){
+  document.getElementById('result-section').style.display='none';
+  document.getElementById('model-card').style.display='none';
+  document.getElementById('shap-card').style.display='none';
+  document.getElementById('xai-card').style.display='none';
+}
+
+function renderResult(d){
+  document.getElementById('empty-card').style.display='none';
+
+  // ── Badge
+  const isCKD = d.predicted_class==='ckd';
+  const color  = d.color;
+  const conf   = Math.round(d.confidence*100);
+  const badge  = document.getElementById('result-badge');
+  badge.style.setProperty('--r-color',color);
+  badge.style.setProperty('--r-glow',isCKD?'rgba(239,68,68,.08)':'rgba(16,185,129,.08)');
+  document.getElementById('res-name').textContent=d.short;
+  document.getElementById('res-name').style.color=color;
+  document.getElementById('res-conf').textContent=`Confidence: ${conf}% · BMA Ensemble`;
+  setTimeout(()=>{document.getElementById('res-bar').style.width=conf+'%';},50);
+  document.getElementById('res-bar').style.background=color;
+
+  // Probabilities
+  const pDiv=document.getElementById('res-probs');
+  pDiv.innerHTML=`
+    <div class="rprob">
+      <div class="rprob-label">CKD Prob</div>
+      <div class="rprob-val" style="color:var(--red)">${(d.probabilities.ckd*100).toFixed(1)}%</div>
+    </div>
+    <div class="rprob">
+      <div class="rprob-label">No CKD Prob</div>
+      <div class="rprob-val" style="color:var(--green)">${(d.probabilities.notckd*100).toFixed(1)}%</div>
+    </div>
+    <div class="rprob" style="flex-basis:100%">
+      <div class="rprob-label">Urgency</div>
+      <div><span class="urgency ${d.urgency}">${d.urgency==='urgent'?'🚨 Urgent':'✅ Routine'}</span></div>
+    </div>`;
+
+  document.getElementById('res-rec').textContent=d.recommendation;
+  document.getElementById('res-followup').innerHTML=`<strong>Follow-up:</strong> ${d.follow_up}`;
+
+  document.getElementById('result-section').style.display='block';
+
+  // ── Model votes
+  const mg=document.getElementById('model-grid');
+  mg.innerHTML='';
+  Object.entries(d.model_probabilities).forEach(([name,probs])=>{
+    const p=Math.round(probs.ckd*100);
+    const wt=d.bma_weights[name]||0;
+    mg.innerHTML+=`
+      <div class="model-row">
+        <div>
+          <div class="model-name">${name}</div>
+          <div class="bma-wt">BMA wt: ${(wt*100).toFixed(1)}%</div>
+        </div>
+        <div>
+          <div class="model-bar-bg"><div class="model-bar-fill" style="width:${p}%"></div></div>
+          <div style="font-size:.64rem;color:var(--dim);margin-top:2px">CKD: ${p}%</div>
+        </div>
+        <div class="model-pct" style="color:${isCKD?'var(--red)':'var(--green)'}">${p}%</div>
+      </div>`;
+  });
+  document.getElementById('model-card').style.display='block';
+
+  // ── SHAP contributions
+  const sl=document.getElementById('shap-list');
+  sl.innerHTML='';
+  const maxC=Math.max(...d.feature_contributions.map(c=>Math.abs(c.contribution)));
+  d.feature_contributions.slice(0,10).forEach(c=>{
+    const pct=Math.round((Math.abs(c.contribution)/maxC)*100);
+    const isCkdDir=c.direction==='ckd';
+    sl.innerHTML+=`
+      <div class="shap-item">
+        <div>
+          <div class="shap-name">${c.feature}</div>
+          <div class="shap-bar-outer"><div class="shap-bar-inner ${isCkdDir?'shap-ckd':'shap-notckd'}" style="width:${pct}%"></div></div>
+          <div class="shap-ref">Value: ${c.value} · Ref: ${c.reference}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="shap-val-text" style="color:${isCkdDir?'var(--red)':'var(--green)'}">
+            ${isCkdDir?'▲':'▼'} ${Math.abs(c.contribution).toFixed(3)}
+          </div>
+          <div style="font-size:.63rem;color:var(--dim)">${isCkdDir?'→ CKD':'→ Normal'}</div>
+        </div>
+      </div>`;
+  });
+  document.getElementById('shap-card').style.display='block';
+
+  // ── XAI Summary
+  const xl=document.getElementById('xai-list');
+  xl.innerHTML='';
+  d.xai_summary.global_shap_top.forEach((f,i)=>{
+    xl.innerHTML+=`
+      <div class="xai-row">
+        <span class="xai-chip">#${i+1}</span>
+        <span style="font-size:.82rem;color:var(--text);font-weight:500">${f}</span>
+      </div>`;
+  });
+
+  const mt=document.getElementById('metrics-table');
+  const pm=d.paper_metrics;
+  mt.innerHTML=`
+    <tr><td>Best CV F1 (SVC)</td><td>${pm.best_cv_f1}</td></tr>
+    <tr><td>Test Accuracy</td><td>${pm.test_accuracy}</td></tr>
+    <tr><td>Test AUC</td><td>${pm.test_auc}</td></tr>
+    <tr><td>BMA Ensemble Acc</td><td>${pm.ensemble_accuracy}</td></tr>
+    <tr><td>CV Strategy</td><td>${pm.cv_folds}</td></tr>
+    <tr><td>Dataset</td><td>${pm.dataset_size}</td></tr>`;
+  document.getElementById('xai-card').style.display='block';
+}
+
+// ── AUTO TEST ON LOAD ─────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  if(document.getElementById('api-url').value) testAPI();
+  buildStaticGrid();
+});
+</script>
+</body>
+</html>
